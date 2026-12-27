@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoKrillion — Geography &amp; Geology Ngram Word Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-obsidian: #0c1015;
+      --bg-basalt: #131922;
+      --bg-slate: #1a222e;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --accent-magma: #f59e0b;
+      --accent-strata: #10b981;
+      --accent-core: #c084fc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-obsidian);
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .font-display {
+      font-family: 'Space Grotesk', 'Inter', sans-serif;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Subtle topographic contour background */
+    .topo-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.22;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'%3E%3Cg fill='none' stroke='%23475569' stroke-width='0.9'%3E%3Cpath d='M-50 120 C 80 60, 180 220, 320 140 C 460 60, 520 180, 650 110'/%3E%3Cpath d='M-50 160 C 90 100, 190 260, 330 180 C 470 100, 530 220, 650 150'/%3E%3Cpath d='M-50 200 C 100 140, 200 300, 340 220 C 480 140, 540 260, 650 190'/%3E%3Cpath d='M-50 380 C 110 310, 220 450, 360 360 C 500 270, 550 410, 650 350'/%3E%3Cpath d='M-50 420 C 120 350, 230 490, 370 400 C 510 310, 560 450, 650 390'/%3E%3Cpath d='M-50 460 C 130 390, 240 530, 380 440 C 520 350, 570 490, 650 430'/%3E%3Cellipse cx='160' cy='280' rx='95' ry='55' transform='rotate(-15 160 280)'/%3E%3Cellipse cx='160' cy='280' rx='62' ry='34' transform='rotate(-15 160 280)'/%3E%3Cellipse cx='160' cy='280' rx='30' ry='16' transform='rotate(-15 160 280)'/%3E%3Cellipse cx='470' cy='480' rx='110' ry='60' transform='rotate(18 470 480)'/%3E%3Cellipse cx='470' cy='480' rx='70' ry='36' transform='rotate(18 470 480)'/%3E%3Cellipse cx='470' cy='480' rx='32' ry='15' transform='rotate(18 470 480)'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 560px 560px;
+    }
+
+    /* Ambient radial glow */
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 65% 45% at 50% -10%, rgba(245, 158, 11, 0.10), transparent 70%),
+        radial-gradient(ellipse 50% 40% at 90% 90%, rgba(168, 85, 247, 0.08), transparent 70%);
+    }
+
+    /* Shake animation for invalid answers */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-8px); }
+      36% { transform: translateX(7px); }
+      54% { transform: translateX(-5px); }
+      72% { transform: translateX(4px); }
+      90% { transform: translateX(-2px); }
+    }
+    .animate-shake {
+      animation: shake 0.42s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* Reveal pop animation */
+    @keyframes revealUp {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-reveal {
+      animation: revealUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Krillion core shimmer */
+    @keyframes krillionGlow {
+      0%, 100% { box-shadow: 0 0 22px rgba(192, 132, 252, 0.35), 0 0 42px rgba(244, 63, 94, 0.2); }
+      50% { box-shadow: 0 0 32px rgba(192, 132, 252, 0.55), 0 0 58px rgba(244, 63, 94, 0.35); }
+    }
+    .krillion-card {
+      animation: krillionGlow 2.6s ease-in-out infinite;
+    }
+
+    /* Probe pulse */
+    @keyframes probePulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.95; }
+      50% { transform: translate(-50%, -50%) scale(1.18); opacity: 1; }
+    }
+    .probe-dot {
+      animation: probePulse 1.8s ease-in-out infinite;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c1015;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #283344;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-amber-200">
+  <div class="topo-bg"></div>
+  <div class="ambient-glow"></div>
+
+  <!-- Main App Container -->
+  <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col min-h-screen">
+
+    <!-- Top Navigation Bar -->
+    <header class="flex items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
+      <div class="flex items-center gap-3">
+        <!-- Custom SVG GeoKrillion Emblem -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 via-rose-500/15 to-purple-600/25 border border-amber-500/30 flex items-center justify-center shadow-lg shadow-amber-950/30">
+          <svg class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3.6 9h16.8" />
+            <path d="M3.6 15h16.8" />
+            <path d="M12 3a13 13 0 0 1 0 18" />
+            <path d="M12 3a13 13 0 0 0 0 18" />
+            <circle cx="12" cy="12" r="2.2" fill="#f59e0b" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+            GeoKrillion
+            <span class="text-[10px] font-mono-num uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">en-2019</span>
+          </h1>
+          <p class="text-xs text-slate-400 hidden sm:block">Geography &amp; Geology Rarity Word Game · Google Books Ngram Corpus</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Mode Switcher Pills -->
+        <div class="hidden md:flex items-center bg-slate-900/90 border border-slate-800 rounded-xl p-1">
+          <button id="nav-daily-btn" onclick="switchMode('daily')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+            Daily Dive
+          </button>
+          <button id="nav-endless-btn" onclick="switchMode('endless')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+            Endless Drill
+          </button>
+        </div>
+
+        <!-- Settings / Info Button -->
+        <button onclick="openSettings()" aria-label="Settings and Ngram Scoring" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-colors" title="Ngram Scoring & Settings">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile Mode Switcher -->
+    <div class="flex md:hidden items-center justify-center gap-2 mt-3">
+      <div class="flex items-center bg-slate-900/90 border border-slate-800 rounded-xl p-1 w-full">
+        <button id="mobile-daily-btn" onclick="switchMode('daily')" class="flex-1 py-2 rounded-lg text-xs font-semibold transition-all">
+          Daily Dive (7)
+        </button>
+        <button id="mobile-endless-btn" onclick="switchMode('endless')" class="flex-1 py-2 rounded-lg text-xs font-semibold transition-all">
+          Endless Drill
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Workspace: Game Column + Vertical Earth Strata Gauge -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 mt-5 items-start">
+
+      <!-- Left / Center Game Column -->
+      <section class="lg:col-span-8 flex flex-col gap-4">
+
+        <!-- START SCREEN -->
+        <div id="screen-start" class="rounded-2xl bg-[#131922]/95 border border-slate-800/90 p-6 sm:p-8 shadow-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-medium mb-4">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="daily-date-label">Daily Dive</span>
+          </div>
+
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
+            Think deeper. Score rarer.<br/>
+            <span class="bg-gradient-to-r from-amber-300 via-orange-400 to-purple-400 bg-clip-text text-transparent">Drill to the Earth's Core.</span>
+          </h2>
+
+          <p class="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+            Name a valid geography or geology answer before the <strong class="text-white">25-second</strong> timer runs out.
+            The rarer your word in the <strong class="text-amber-300">Google Books Ngram Corpus (2000–2019)</strong>, the deeper your probe sinks — up to <strong class="text-purple-300">1,000 m</strong> per prompt.
+          </p>
+
+          <!-- Tier Legend Preview -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-6">
+            <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3">
+              <div class="text-xs font-semibold text-stone-300">Topsoil</div>
+              <div class="text-[11px] font-mono-num text-slate-400 mt-0.5">&gt; 15 ppm · 100 m</div>
+            </div>
+            <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3">
+              <div class="text-xs font-semibold text-amber-300">Bedrock</div>
+              <div class="text-[11px] font-mono-num text-slate-400 mt-0.5">5–15 ppm · 150 m</div>
+            </div>
+            <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3">
+              <div class="text-xs font-semibold text-emerald-300">Strata</div>
+              <div class="text-[11px] font-mono-num text-slate-400 mt-0.5">1.5–5 ppm · 300 m</div>
+            </div>
+            <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3">
+              <div class="text-xs font-semibold text-orange-400">Magma</div>
+              <div class="text-[11px] font-mono-num text-slate-400 mt-0.5">0.4–1.5 ppm · 600 m</div>
+            </div>
+            <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3">
+              <div class="text-xs font-semibold text-rose-400">Deep Cut</div>
+              <div class="text-[11px] font-mono-num text-slate-400 mt-0.5">0.08–0.4 ppm · 850 m</div>
+            </div>
+            <div class="rounded-xl bg-gradient-to-br from-purple-950/70 to-rose-950/60 border border-purple-500/40 p-3">
+              <div class="text-xs font-semibold text-purple-200">One in a Krillion</div>
+              <div class="text-[11px] font-mono-num text-purple-300 mt-0.5">&lt; 0.08 ppm · 1,000 m</div>
+            </div>
+          </div>
+
+          <div class="mt-7 flex flex-col sm:flex-row gap-3">
+            <button onclick="startGame('daily')" class="flex-1 py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-sm sm:text-base shadow-lg shadow-amber-500/20 transition-all active:scale-[0.99]">
+              Start Daily Dive (7 Prompts)
+            </button>
+            <button onclick="startGame('endless')" class="py-3.5 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-sm sm:text-base transition-all active:scale-[0.99]">
+              Endless Drill
+            </button>
+          </div>
+        </div>
+
+        <!-- ACTIVE GAMEPLAY SCREEN -->
+        <div id="screen-play" class="hidden flex-col gap-4">
+          <!-- Status Header Bar -->
+          <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#131922]/95 border border-slate-800/90">
+            <div class="flex items-center gap-3">
+              <span id="play-mode-badge" class="text-[11px] font-mono-num uppercase tracking-wider px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/25 font-semibold">
+                DAILY DIVE
+              </span>
+              <span id="play-progress-text" class="text-sm font-mono-num font-semibold text-slate-200">
+                Prompt 1 / 7
+              </span>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="text-right">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400">Depth</div>
+                <div id="play-depth-text" class="text-sm sm:text-base font-mono-num font-bold text-amber-300">0 m</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400">Timer</div>
+                <div id="play-timer-text" class="text-sm sm:text-base font-mono-num font-bold text-emerald-400 w-10 text-right">25.0s</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Prompt Card -->
+          <div id="prompt-card" class="rounded-2xl bg-[#131922]/95 border border-slate-800/90 p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+            <!-- Linear Countdown Progress Bar -->
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-slate-900">
+              <div id="timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-100 ease-linear" style="width: 100%"></div>
+            </div>
+
+            <div class="text-xs font-mono-num uppercase tracking-widest text-slate-400 mb-2 mt-1">
+              Geological Prompt
+            </div>
+            <h2 id="prompt-text" class="font-display text-2xl sm:text-3xl font-bold text-white leading-snug">
+              Name an igneous, sedimentary, or metamorphic rock
+            </h2>
+
+            <!-- Input Area -->
+            <div id="input-section" class="mt-6">
+              <form id="answer-form" onsubmit="handleAnswerSubmit(event)" class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                  <input
+                    id="answer-input"
+                    type="text"
+                    autocomplete="off"
+                    autocorrect="off"
+                    spellcheck="false"
+                    placeholder="Type a rare geography/geology term..."
+                    class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 text-white placeholder-slate-500 text-base sm:text-lg outline-none transition-all"
+                  />
+                </div>
+                <button
+                  id="drill-btn"
+                  type="submit"
+                  class="px-7 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-base shadow-lg shadow-amber-500/20 transition-all active:scale-[0.98] whitespace-nowrap"
+                >
+                  Drill
+                </button>
+              </form>
+
+              <!-- Validation Feedback -->
+              <div class="min-h-[26px] mt-2.5 flex items-center justify-between gap-2">
+                <p id="feedback-msg" class="text-xs sm:text-sm font-medium text-rose-400 opacity-0 transition-opacity">
+                  Not in this geological stratum — try again!
+                </p>
+                <button type="button" onclick="skipPrompt()" class="text-xs text-slate-500 hover:text-slate-300 transition-colors">
+                  Skip prompt
+                </button>
+              </div>
+            </div>
+
+            <!-- Instant Reveal Card (Shown after accepted answer or timeout) -->
+            <div id="reveal-section" class="hidden mt-6 animate-reveal">
+              <div id="reveal-box" class="rounded-2xl bg-slate-950/85 border border-slate-700/80 p-5">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span id="reveal-tier-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+                        One in a Krillion
+                      </span>
+                      <span id="reveal-source-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num bg-slate-800 text-slate-300 border border-slate-700">
+                        Ngram en-2019 Corpus
+                      </span>
+                    </div>
+                    <h3 id="reveal-answer-title" class="font-display text-2xl font-bold text-white mt-2">
+                      Komatiite
+                    </h3>
+                  </div>
+                  <div class="text-right">
+                    <div id="reveal-points" class="font-mono-num text-2xl font-bold text-amber-300">+100 pts</div>
+                    <div id="reveal-depth-gain" class="font-mono-num text-xs font-semibold text-emerald-400">+1,000 m depth</div>
+                  </div>
+                </div>
+
+                <!-- Ngram Frequency & Log-Scale Rarity Bar -->
+                <div id="reveal-ngram-block" class="mt-4 pt-4 border-t border-slate-800/90">
+                  <div class="flex items-center justify-between text-xs mb-1.5">
+                    <span class="text-slate-400">Google Books Ngram Frequency (2000–2019)</span>
+                    <span id="reveal-freq-text" class="font-mono-num font-semibold text-slate-200">0.000004% · 0.04 ppm</span>
+                  </div>
+
+                  <!-- Log-scale rarity bar -->
+                  <div class="relative h-3 rounded-full bg-gradient-to-r from-stone-600 via-emerald-500 via-amber-500 to-purple-500 overflow-hidden">
+                    <div id="reveal-rarity-marker" class="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_10px_#fff] rounded-full transition-all duration-500" style="left: 92%"></div>
+                  </div>
+                  <div class="flex justify-between text-[10px] font-mono-num text-slate-500 mt-1">
+                    <span>Common (&gt;15 ppm)</span>
+                    <span>Rare (1 ppm)</span>
+                    <span>Ultra-Rare (&lt;0.08 ppm)</span>
+                  </div>
+
+                  <!-- External Google Ngram Viewer Link -->
+                  <div class="mt-3">
+                    <a id="reveal-ngram-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-400 hover:text-amber-300 transition-colors">
+                      <span>Inspect on Google Ngram Viewer</span>
+                      <span>↗</span>
+                    </a>
+                  </div>
+                </div>
+
+                <!-- 3 Sample One in a Krillion Answers -->
+                <div class="mt-4 pt-4 border-t border-slate-800/90">
+                  <div class="text-[11px] uppercase tracking-wider text-purple-300 font-semibold mb-2">
+                    Sample "One in a Krillion" Answers for this Prompt
+                  </div>
+                  <div id="reveal-rare-samples" class="flex flex-wrap gap-2"></div>
+                </div>
+              </div>
+
+              <!-- Next Prompt Button -->
+              <div class="mt-4 flex items-center justify-between gap-3">
+                <button id="end-endless-btn" onclick="finishGame()" class="hidden px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm font-semibold transition-colors">
+                  End Drill &amp; View Summary
+                </button>
+                <button id="next-prompt-btn" onclick="nextPrompt()" class="ml-auto px-6 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-bold text-sm sm:text-base transition-all active:scale-[0.98]">
+                  Next Stratum →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- END-OF-DIVE SUMMARY SCREEN -->
+        <div id="screen-summary" class="hidden rounded-2xl bg-[#131922]/95 border border-slate-800/90 p-6 sm:p-8 shadow-2xl animate-reveal">
+          <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-800">
+            <div>
+              <div id="summary-mode-label" class="text-xs font-mono-num uppercase tracking-widest text-amber-400 font-semibold">
+                Daily Dive Complete
+              </div>
+              <h2 class="font-display text-3xl sm:text-4xl font-bold text-white mt-1">
+                <span id="summary-depth">0 m</span>
+              </h2>
+              <p class="text-sm text-slate-300 mt-1">
+                Layer reached: <strong id="summary-layer" class="text-emerald-400">Topsoil</strong>
+              </p>
+            </div>
+
+            <div class="flex gap-2.5">
+              <button onclick="shareResults()" class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition-all active:scale-[0.98]">
+                Share Result
+              </button>
+              <button onclick="startGame(state.mode === 'daily' ? 'endless' : 'daily')" id="summary-alt-btn" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-sm transition-all">
+                Play Endless
+              </button>
+            </div>
+          </div>
+
+          <!-- Per-Prompt Breakdown -->
+          <div class="mt-5">
+            <h3 class="text-xs font-mono-num uppercase tracking-widest text-slate-400 mb-3">
+              Strata Breakdown
+            </h3>
+            <div id="summary-list" class="flex flex-col gap-2.5"></div>
+          </div>
+
+          <div class="mt-6 flex justify-end">
+            <button onclick="startGame(state.mode)" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm font-semibold transition-colors">
+              Replay Mode
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Interactive Vertical Earth Strata Depth Gauge -->
+      <aside class="lg:col-span-4 rounded-2xl bg-[#131922]/95 border border-slate-800/90 p-5 shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-display text-sm font-bold uppercase tracking-wider text-slate-200">Earth Strata Gauge</h3>
+            <p class="text-[11px] text-slate-400">0 m to 7,000 m Core Dive</p>
+          </div>
+          <div class="text-right">
+            <div id="gauge-depth-readout" class="font-mono-num text-lg font-bold text-amber-300">0 m</div>
+            <div id="gauge-layer-readout" class="text-[11px] font-medium text-emerald-400">Surface</div>
+          </div>
+        </div>
+
+        <!-- Vertical Strata Column -->
+        <div class="relative rounded-xl overflow-hidden border border-slate-700/80 h-[340px] lg:h-[460px] flex flex-col">
+          <!-- 7 Geological Layers -->
+          <div class="flex-1 flex items-center justify-between px-3 border-b border-black/25 bg-gradient-to-r from-[#3f3428] to-[#2c251d]">
+            <span class="text-[11px] font-semibold text-stone-200">Topsoil</span>
+            <span class="text-[10px] font-mono-num text-stone-300/80">0–1,000 m</span>
+          </div>
+          <div class="flex-1 flex items-center justify-between px-3 border-b border-black/25 bg-gradient-to-r from-[#4b3e2f] to-[#362d22]">
+            <span class="text-[11px] font-semibold text-amber-100">Sedimentary Crust</span>
+            <span class="text-[10px] font-mono-num text-amber-200/80">1,000–2,000 m</span>
+          </div>
+          <div class="flex-1 flex items-center justify-between px-3 border-b border-black/25 bg-gradient-to-r from-[#2c3340] to-[#1f242e]">
+            <span class="text-[11px] font-semibold text-slate-200">Basalt</span>
+            <span class="text-[10px] font-mono-num text-slate-300/80">2,000–3,000 m</span>
+          </div>
+          <div class="flex-1 flex items-center justify-between px-3 border-b border-black/25 bg-gradient-to-r from-[#5c2c16] to-[#3f1d0e]">
+            <span class="text-[11px] font-semibold text-orange-200">Upper Mantle</span>
+            <span class="text-[10px] font-mono-num text-orange-200/80">3,000–4,000 m</span>
+          </div>
+          <div class="flex-1 flex items-center justify-between px-3 border-b border-black/25 bg-gradient-to-r from-[#8c2d19] to-[#631d10]">
+            <span class="text-[11px] font-semibold text-orange-100">Lower Mantle</span>
+            <span class="text-[10px] font-mono-num text-orange-100/80">4,000–5,000 m</span>
+          </div>
+          <div class="flex-1 flex items-center justify-between px-3 border-b border-black/25 bg-gradient-to-r from-[#b91c1c] to-[#7f1d1d]">
+            <span class="text-[11px] font-semibold text-rose-100">Outer Core</span>
+            <span class="text-[10px] font-mono-num text-rose-100/80">5,000–6,000 m</span>
+          </div>
+          <div class="flex-1 flex items-center justify-between px-3 bg-gradient-to-r from-[#7e22ce] via-[#a21caf] to-[#e11d48]">
+            <span class="text-[11px] font-bold text-white">Inner Core</span>
+            <span class="text-[10px] font-mono-num text-purple-100">6,000–7,000 m</span>
+          </div>
+
+          <!-- Drill Shaft Vertical Line -->
+          <div class="absolute top-0 left-1/2 -translate-x-1/2 w-0.5 bg-amber-300/70 transition-all duration-700 ease-out" id="probe-shaft" style="height: 2%;"></div>
+
+          <!-- Animated Probe Marker -->
+          <div id="probe-marker" class="probe-dot absolute left-1/2 w-5 h-5 rounded-full bg-amber-300 border-2 border-white shadow-[0_0_16px_rgba(251,191,36,0.9)] transition-all duration-700 ease-out flex items-center justify-center" style="top: 2%;">
+            <div class="w-1.5 h-1.5 rounded-full bg-slate-950"></div>
+          </div>
+        </div>
+
+        <!-- Mini Prompt Dots (Daily Mode) -->
+        <div id="gauge-dots" class="mt-4 flex items-center justify-center gap-2"></div>
+      </aside>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-8 pt-4 border-t border-slate-800/70 text-center text-xs text-slate-500">
+      GeoKrillion · Powered by the Google Books Ngram Corpus (<span class="font-mono-num">en-2019</span>, 2000–2019 mean relative frequency).
+    </footer>
+  </div>
+
+  <!-- Settings & Ngram Scoring Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-[#131922] border border-slate-700/80 p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="font-display text-lg font-bold text-white">Ngram Corpus &amp; Settings</h3>
+        <button onclick="closeSettings()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-4 text-sm text-slate-300">
+        <div>
+          <h4 class="font-semibold text-white mb-1.5">Google Books Ngram Scoring (en-2019)</h4>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Every accepted answer is scored by its mean relative frequency in the Google Books English 2019 corpus (years 2000–2019), expressed in parts per million (ppm). 1 point = 10 meters of depth.
+          </p>
+          <div class="mt-3 space-y-1.5 text-xs font-mono-num">
+            <div class="flex justify-between p-2 rounded-lg bg-slate-900/90"><span class="text-stone-300">1. Topsoil</span><span>&gt; 15 ppm · 10 pts (100 m)</span></div>
+            <div class="flex justify-between p-2 rounded-lg bg-slate-900/90"><span class="text-amber-300">2. Bedrock</span><span>5 – 15 ppm · 15 pts (150 m)</span></div>
+            <div class="flex justify-between p-2 rounded-lg bg-slate-900/90"><span class="text-emerald-300">3. Strata</span><span>1.5 – 5 ppm · 30 pts (300 m)</span></div>
+            <div class="flex justify-between p-2 rounded-lg bg-slate-900/90"><span class="text-orange-400">4. Magma</span><span>0.4 – 1.5 ppm · 60 pts (600 m)</span></div>
+            <div class="flex justify-between p-2 rounded-lg bg-slate-900/90"><span class="text-rose-400">5. Deep Cut</span><span>0.08 – 0.4 ppm · 85 pts (850 m)</span></div>
+            <div class="flex justify-between p-2 rounded-lg bg-purple-950/60 border border-purple-500/30"><span class="text-purple-200">6. One in a Krillion</span><span>&lt; 0.08 ppm · 100 pts (1,000 m)</span></div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800">
+          <label for="cors-proxy-input" class="block font-semibold text-white mb-1">Optional CORS Proxy Prefix (Live Ngram API)</label>
+          <p class="text-xs text-slate-400 mb-2">
+            Browsers block direct cross-origin fetches to <code class="text-amber-300">books.google.com/ngrams/json</code>. By default, GeoKrillion attempts a live fetch (1.8s timeout) and seamlessly falls back to its built-in en-2019 corpus database. You may enter a CORS proxy prefix below (e.g. <code class="text-slate-300">https://corsproxy.io/?</code>) to force live API lookups.
+          </p>
+          <input id="cors-proxy-input" type="text" placeholder="e.g. https://corsproxy.io/?" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono-num focus:border-amber-400 outline-none" />
+          <div class="mt-3 flex justify-end gap-2">
+            <button onclick="clearProxy()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Clear</button>
+            <button onclick="saveProxy()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 border border-amber-500/40 text-amber-200 text-xs sm:text-sm font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-200">
+    Copied to clipboard!
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. RARITY TIERS & GEOLOGICAL DEPTH LAYERS
+    // =========================================================================
+    const TIERS = [
+      { id: 'krillion', name: 'One in a Krillion', maxPpm: 0.08, points: 100, depth: 1000, emoji: '🟣', badgeClass: 'bg-gradient-to-r from-purple-600 to-rose-600 text-white shadow-lg shadow-purple-900/40' },
+      { id: 'deepcut',  name: 'Deep Cut',          maxPpm: 0.4,  points: 85,  depth: 850,  emoji: '🔴', badgeClass: 'bg-rose-500/20 text-rose-300 border border-rose-500/40' },
+      { id: 'magma',    name: 'Magma',             maxPpm: 1.5,  points: 60,  depth: 600,  emoji: '🟠', badgeClass: 'bg-orange-500/20 text-orange-300 border border-orange-500/40' },
+      { id: 'strata',   name: 'Strata',            maxPpm: 5.0,  points: 30,  depth: 300,  emoji: '🟢', badgeClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' },
+      { id: 'bedrock',  name: 'Bedrock',           maxPpm: 15.0, points: 15,  depth: 150,  emoji: '🟡', badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/40' },
+      { id: 'topsoil',  name: 'Topsoil',           maxPpm: Infinity, points: 10, depth: 100, emoji: '🟤', badgeClass: 'bg-stone-600/30 text-stone-300 border border-stone-500/40' }
+    ];
+
+    const DEPTH_LAYERS = [
+      { name: 'Surface',           min: 0,    max: 1 },
+      { name: 'Topsoil',           min: 1,    max: 1000 },
+      { name: 'Sedimentary Crust', min: 1000, max: 2000 },
+      { name: 'Basalt',            min: 2000, max: 3000 },
+      { name: 'Upper Mantle',      min: 3000, max: 4000 },
+      { name: 'Lower Mantle',      min: 4000, max: 5000 },
+      { name: 'Outer Core',        min: 5000, max: 6000 },
+      { name: 'Inner Core',        min: 6000, max: 999999 }
+    ];
+
+    function getTierForPpm(ppm) {
+      for (const tier of TIERS) {
+        if (ppm < tier.maxPpm) return tier;
+      }
+      return TIERS[TIERS.length - 1];
+    }
+
+    function getLayerForDepth(depth) {
+      for (let i = DEPTH_LAYERS.length - 1; i >= 0; i--) {
+        if (depth >= DEPTH_LAYERS[i].min) return DEPTH_LAYERS[i].name;
+      }
+      return 'Surface';
+    }
+
+    // =========================================================================
+    // 2. GEOGRAPHY & GEOLOGY PROMPT BANK (14 Prompts, Built-in en-2019 ppm DB)
+    // Format of entries: [Canonical Display Name, en-2019 mean ppm, [optional aliases]]
+    // =========================================================================
+    const PROMPT_BANK = [
+      {
+        id: 'rocks',
+        prompt: 'Name an igneous, sedimentary, or metamorphic rock',
+        answers: [
+          ['Granite', 24.5], ['Marble', 28.2], ['Coal', 42.0], ['Limestone', 18.6], ['Sandstone', 11.4],
+          ['Slate', 16.8], ['Chalk', 14.2], ['Flint', 12.5], ['Basalt', 7.4], ['Shale', 6.8],
+          ['Obsidian', 4.1], ['Quartzite', 2.4], ['Dolomite', 2.8], ['Pumice', 2.6], ['Conglomerate', 5.2],
+          ['Gneiss', 2.1], ['Schist', 2.3], ['Tuff', 1.8], ['Chert', 1.9], ['Breccia', 1.2],
+          ['Gabbro', 1.1], ['Diorite', 0.95], ['Andesite', 1.05], ['Rhyolite', 0.88], ['Pegmatite', 0.72],
+          ['Peridotite', 0.65], ['Kimberlite', 0.52], ['Travertine', 0.85], ['Phyllite', 0.34], ['Hornfels', 0.28],
+          ['Dacite', 0.31], ['Syenite', 0.36], ['Trachyte', 0.24], ['Scoria', 0.38], ['Greywacke', 0.22, ['graywacke']],
+          ['Arkose', 0.19], ['Ophiolite', 0.42], ['Migmatite', 0.21], ['Eclogite', 0.29], ['Granulite', 0.26],
+          ['Anorthosite', 0.17], ['Dunite', 0.18], ['Carbonatite', 0.14], ['Skarn', 0.23], ['Tonalite', 0.15],
+          ['Phonolite', 0.11], ['Coquina', 0.12], ['Komatiite', 0.052], ['Blueschist', 0.068], ['Ignimbrite', 0.074],
+          ['Lamprophyre', 0.045], ['Charnockite', 0.041], ['Boninite', 0.028], ['Adakite', 0.033], ['Mylonite', 0.062],
+          ['Nephelinite', 0.019], ['Harzburgite', 0.048], ['Lherzolite', 0.055], ['Wehrlite', 0.014], ['Troctolite', 0.022]
+        ]
+      },
+      {
+        id: 'minerals',
+        prompt: 'Name a mineral',
+        answers: [
+          ['Gold', 135.0], ['Silver', 92.0], ['Copper', 58.0], ['Diamond', 36.0], ['Quartz', 16.5],
+          ['Mica', 6.4], ['Gypsum', 5.8], ['Talc', 4.9], ['Calcite', 4.6], ['Feldspar', 3.8],
+          ['Garnet', 4.2], ['Topaz', 3.9], ['Pyrite', 3.1], ['Halite', 1.4], ['Fluorite', 1.3],
+          ['Beryl', 1.6], ['Corundum', 1.1], ['Apatite', 1.2], ['Olivine', 1.35], ['Hematite', 1.7],
+          ['Magnetite', 1.65], ['Galena', 1.8], ['Malachite', 1.45], ['Zircon', 1.5], ['Tourmaline', 1.25],
+          ['Pyroxene', 0.92], ['Amphibole', 0.78], ['Muscovite', 0.84], ['Biotite', 0.89], ['Chlorite', 0.95],
+          ['Epidote', 0.42], ['Rutile', 0.68], ['Ilmenite', 0.54], ['Chromite', 0.48], ['Sphalerite', 0.51],
+          ['Chalcopyrite', 0.46], ['Cinnabar', 0.82], ['Azurite', 0.49], ['Barite', 0.62], ['Anhydrite', 0.58],
+          ['Plagioclase', 0.74], ['Orthoclase', 0.44], ['Kyanite', 0.24], ['Sillimanite', 0.21], ['Andalusite', 0.19],
+          ['Bornite', 0.16], ['Sylvite', 0.13], ['Spodumene', 0.15], ['Cassiterite', 0.26], ['Molybdenite', 0.18],
+          ['Staurolite', 0.072], ['Wollastonite', 0.078], ['Rhodochrosite', 0.064], ['Celestine', 0.058, ['celestite']],
+          ['Uvarovite', 0.015], ['Benitoite', 0.018], ['Tanzanite', 0.068], ['Pectolite', 0.022], ['Aegirine', 0.031],
+          ['Glaucophane', 0.044], ['Lawsonite', 0.039], ['Stibnite', 0.075], ['Scheelite', 0.069]
+        ]
+      },
+      {
+        id: 'landlocked',
+        prompt: 'Name a landlocked country',
+        answers: [
+          ['Switzerland', 52.0], ['Austria', 48.0], ['Hungary', 34.0], ['Afghanistan', 46.0], ['Ethiopia', 26.0],
+          ['Nepal', 19.5], ['Bolivia', 16.4], ['Zimbabwe', 18.2], ['Uganda', 17.5], ['Serbia', 16.8],
+          ['Czechia', 3.2, ['czech republic']], ['Slovakia', 11.2], ['Belarus', 10.4], ['Paraguay', 9.8],
+          ['Mongolia', 12.1], ['Kazakhstan', 13.4], ['Armenia', 12.8], ['Azerbaijan', 11.6], ['Rwanda', 14.5],
+          ['Zambia', 12.4], ['Mali', 11.8], ['Niger', 10.6], ['Chad', 11.2], ['Luxembourg', 13.8],
+          ['Uzbekistan', 8.2], ['Kyrgyzstan', 5.4], ['Tajikistan', 5.1], ['Turkmenistan', 5.6], ['Laos', 10.2],
+          ['Bhutan', 4.6], ['Botswana', 8.8], ['Malawi', 8.4], ['Burundi', 6.2], ['Moldova', 6.5],
+          ['Kosovo', 14.2], ['Vatican City', 4.8, ['vatican']], ['Andorra', 3.4], ['Liechtenstein', 3.1],
+          ['San Marino', 2.9], ['Burkina Faso', 4.2], ['Central African Republic', 3.6], ['South Sudan', 3.8],
+          ['Lesotho', 4.4], ['North Macedonia', 1.4, ['macedonia']], ['Eswatini', 0.065, ['swaziland']]
+        ]
+      },
+      {
+        id: 'geotime',
+        prompt: 'Name a geological eon, era, period, or epoch',
+        answers: [
+          ['Jurassic', 7.8], ['Pleistocene', 6.2], ['Cretaceous', 5.8], ['Holocene', 4.9], ['Cambrian', 4.4],
+          ['Paleozoic', 3.2], ['Mesozoic', 3.4], ['Cenozoic', 2.9], ['Miocene', 3.8], ['Eocene', 3.5],
+          ['Permian', 2.8], ['Devonian', 2.6], ['Triassic', 2.7], ['Carboniferous', 2.4], ['Quaternary', 3.1],
+          ['Pliocene', 2.5], ['Oligocene', 2.2], ['Paleocene', 1.8], ['Ordovician', 1.7], ['Silurian', 1.6],
+          ['Proterozoic', 1.3], ['Archean', 1.2, ['archaean']], ['Anthropocene', 1.9], ['Neogene', 1.1],
+          ['Paleogene', 0.85], ['Phanerozoic', 0.72], ['Mississippian', 1.4], ['Pennsylvanian', 1.1],
+          ['Hadean', 0.28], ['Ediacaran', 0.22], ['Cryogenian', 0.072], ['Tonian', 0.038], ['Stenian', 0.024],
+          ['Ectasian', 0.018], ['Calymmian', 0.015], ['Statherian', 0.019], ['Orosirian', 0.026],
+          ['Rhyacian', 0.021], ['Siderian', 0.025], ['Precambrian', 2.9], ['Tertiary', 8.5]
+        ]
+      },
+      {
+        id: 'volcanoes',
+        prompt: 'Name a volcano',
+        answers: [
+          ['Vesuvius', 8.2, ['mount vesuvius', 'mt vesuvius']], ['Fuji', 12.4, ['mount fuji', 'mt fuji']],
+          ['Etna', 6.4, ['mount etna', 'mt etna']], ['Kilimanjaro', 4.8, ['mount kilimanjaro']],
+          ['Krakatoa', 2.9, ['krakatau']], ['St. Helens', 3.4, ['mount st helens', 'mt st helens', 'saint helens']],
+          ['Rainier', 4.2, ['mount rainier', 'mt rainier']], ['Kilauea', 1.8], ['Mauna Loa', 1.5],
+          ['Ararat', 2.6, ['mount ararat']], ['Shasta', 2.8, ['mount shasta']], ['Hood', 18.0, ['mount hood', 'mt hood']],
+          ['Pinatubo', 1.3, ['mount pinatubo']], ['Stromboli', 1.1], ['Tambora', 0.85, ['mount tambora']],
+          ['Cotopaxi', 0.78], ['Chimborazo', 0.82], ['Popocatepetl', 0.74], ['Elbrus', 0.72, ['mount elbrus']],
+          ['Erebus', 0.95, ['mount erebus']], ['Merapi', 0.58, ['mount merapi']], ['Hekla', 0.52],
+          ['Lassen', 1.2, ['lassen peak', 'mount lassen']], ['Teide', 0.46, ['mount teide']],
+          ['Pelee', 0.62, ['mount pelee', 'mont pelee']], ['Katla', 0.34], ['Laki', 0.42],
+          ['Sakurajima', 0.22], ['Unzen', 0.26, ['mount unzen']], ['Taal', 0.38, ['taal volcano']],
+          ['Mayon', 0.31, ['mount mayon']], ['Paricutin', 0.24], ['Soufriere', 0.36, ['la soufriere']],
+          ['Damavand', 0.21, ['mount damavand']], ['Eyjafjallajokull', 0.14], ['Nyiragongo', 0.11, ['mount nyiragongo']],
+          ['Nevado del Ruiz', 0.16], ['Villarrica', 0.12], ['Osorno', 0.19], ['Erta Ale', 0.048],
+          ['Ol Doinyo Lengai', 0.042], ['Yasur', 0.055, ['mount yasur']], ['Piton de la Fournaise', 0.051],
+          ['Sinabung', 0.034], ['Bromo', 0.18, ['mount bromo']], ['Rinjani', 0.072]
+        ]
+      },
+      {
+        id: 'deserts',
+        prompt: 'Name a desert',
+        answers: [
+          ['Sahara', 11.8, ['sahara desert']], ['Gobi', 3.4, ['gobi desert']], ['Mojave', 3.8, ['mojave desert']],
+          ['Kalahari', 2.9, ['kalahari desert']], ['Arabian', 24.0, ['arabian desert']], ['Syrian', 28.0, ['syrian desert']],
+          ['Negev', 4.6, ['negev desert']], ['Atacama', 1.9, ['atacama desert']], ['Sonoran', 1.7, ['sonoran desert']],
+          ['Namib', 1.4, ['namib desert']], ['Thar', 1.5, ['thar desert']], ['Chihuahuan', 0.92, ['chihuahuan desert']],
+          ['Great Basin', 2.8, ['great basin desert']], ['Colorado', 45.0, ['colorado desert']],
+          ['Antarctic', 14.5, ['antarctic desert', 'antarctica']], ['Arctic', 22.0, ['arctic desert']],
+          ['Taklamakan', 0.48, ['taklamakan desert']], ['Karakum', 0.36, ['karakum desert']],
+          ['Kyzylkum', 0.24, ['kyzylkum desert']], ['Patagonian', 0.85, ['patagonian desert']],
+          ['Painted', 16.0, ['painted desert']], ['Simpson', 19.0, ['simpson desert']],
+          ['Great Victoria', 0.32, ['great victoria desert']], ['Great Sandy', 0.28, ['great sandy desert']],
+          ['Gibson', 18.5, ['gibson desert']], ['Tanami', 0.19, ['tanami desert']], ['Black Rock', 1.8, ['black rock desert']],
+          ['Rub al Khali', 0.21, ['empty quarter']], ['Ordos', 0.35, ['ordos desert']], ['Danakil', 0.16, ['danakil desert']],
+          ['Dasht-e Kavir', 0.058], ['Dasht-e Lut', 0.052], ['Sechura', 0.064, ['sechura desert']],
+          ['Registan', 0.074, ['registan desert']], ['Lop', 0.62, ['lop desert']], ['Monte', 14.0, ['monte desert']],
+          ['Chalbi', 0.022, ['chalbi desert']], ['Nyiri', 0.018, ['nyiri desert']], ['Accona', 0.012]
+        ]
+      },
+      {
+        id: 'rivers',
+        prompt: 'Name a river',
+        answers: [
+          ['Nile', 18.5], ['Amazon', 26.0], ['Mississippi', 38.0], ['Thames', 24.0], ['Rhine', 16.2],
+          ['Danube', 11.4], ['Seine', 12.8], ['Colorado', 44.0], ['Columbia', 42.0], ['Missouri', 34.0],
+          ['Ohio', 46.0], ['Yellow', 62.0, ['yellow river', 'huang he']], ['Ganges', 9.2], ['Yangtze', 7.4],
+          ['Volga', 6.8], ['Indus', 7.1], ['Mekong', 6.4], ['Tigris', 5.2], ['Euphrates', 5.8],
+          ['Congo', 15.6], ['Niger', 10.2], ['Rio Grande', 8.6], ['Yukon', 6.2], ['Loire', 5.4],
+          ['Rhone', 5.1], ['Elbe', 4.8], ['Po', 7.8, ['po river']], ['Zambezi', 2.8], ['Orinoco', 2.4],
+          ['Parana', 2.2], ['Mackenzie', 8.4], ['Tagus', 1.8], ['Ebro', 1.9], ['Dnieper', 2.1],
+          ['Don', 28.0, ['don river']], ['Brahmaputra', 1.7], ['Irrawaddy', 1.5], ['Amur', 1.9],
+          ['Lena', 4.6], ['Ob', 3.2, ['ob river']], ['Yenisei', 1.1], ['Murray', 14.5], ['Darling', 19.0],
+          ['Limpopo', 1.2], ['Orange', 32.0, ['orange river']], ['Senegal', 8.2], ['Magdalena', 3.1],
+          ['Okavango', 0.78], ['Salween', 0.54], ['Sao Francisco', 0.46], ['Godavari', 0.72],
+          ['Kolyma', 0.64], ['Indigirka', 0.072], ['Pechora', 0.18], ['Daugava', 0.24], ['Neman', 0.19],
+          ['Usumacinta', 0.068], ['Cuyahoga', 0.42], ['Essequibo', 0.14], ['Chari', 0.22], ['Kasai', 0.34]
+        ]
+      },
+      {
+        id: 'landforms',
+        prompt: 'Name a landform or geomorphic feature',
+        answers: [
+          ['Mountain', 110.0], ['Valley', 88.0], ['Island', 96.0], ['Canyon', 18.5], ['Plateau', 16.2],
+          ['Peninsula', 19.4], ['Volcano', 12.6], ['Glacier', 9.8], ['Delta', 18.2], ['Estuary', 5.4],
+          ['Fjord', 2.6, ['fiord']], ['Atoll', 2.2], ['Mesa', 6.4], ['Butte', 4.8], ['Caldera', 1.9],
+          ['Moraine', 1.6], ['Levee', 3.2], ['Karst', 1.8], ['Spit', 8.4], ['Sill', 4.2], ['Dike', 4.6, ['dyke']],
+          ['Oxbow', 1.1, ['oxbow lake']], ['Playa', 2.1], ['Talus', 1.5], ['Scree', 1.3], ['Cirque', 1.2],
+          ['Seamount', 0.72], ['Cenote', 0.58], ['Tor', 2.4], ['Arete', 0.65], ['Tarn', 0.62],
+          ['Drumlin', 0.38], ['Esker', 0.32], ['Kame', 0.41], ['Kettle', 7.5], ['Tombolo', 0.19],
+          ['Guyot', 0.24], ['Maar', 0.36], ['Batholith', 0.45], ['Laccolith', 0.22], ['Horst', 1.4],
+          ['Graben', 0.68], ['Anticline', 0.74], ['Syncline', 0.52], ['Monocline', 0.26], ['Cuesta', 0.34],
+          ['Hogback', 0.28], ['Inselberg', 0.16], ['Monadnock', 0.29], ['Yardang', 0.068], ['Barchan', 0.14],
+          ['Erg', 0.64], ['Bajada', 0.15], ['Doline', 0.18], ['Polje', 0.12], ['Uvala', 0.042],
+          ['Nunatak', 0.074], ['Peneplain', 0.21], ['Ria', 0.56], ['Pingo', 0.065], ['Tepui', 0.058]
+        ]
+      },
+      {
+        id: 'plates',
+        prompt: 'Name a tectonic plate',
+        answers: [
+          ['Pacific', 68.0, ['pacific plate']], ['African', 120.0, ['african plate']], ['Indian', 145.0, ['indian plate']],
+          ['Australian', 54.0, ['australian plate']], ['North American', 42.0, ['north american plate']],
+          ['South American', 22.0, ['south american plate']], ['Antarctic', 14.5, ['antarctic plate']],
+          ['Arabian', 24.0, ['arabian plate']], ['Caribbean', 21.0, ['caribbean plate']],
+          ['Eurasian', 6.8, ['eurasian plate']], ['Nazca', 1.4, ['nazca plate']], ['Cocos', 1.1, ['cocos plate']],
+          ['Scotia', 3.2, ['scotia plate']], ['Juan de Fuca', 0.85, ['juan de fuca plate']],
+          ['Philippine Sea', 0.74, ['philippine sea plate', 'philippine plate']], ['Somali', 4.6, ['somali plate']],
+          ['Anatolian', 2.1, ['anatolian plate']], ['Adriatic', 3.8, ['adriatic plate']],
+          ['Aegean Sea', 0.92, ['aegean sea plate', 'aegean plate']], ['Sunda', 1.2, ['sunda plate']],
+          ['Yangtze', 7.4, ['yangtze plate']], ['Okhotsk', 0.78, ['okhotsk plate']], ['Caroline', 14.0, ['caroline plate']],
+          ['Bismarck', 5.2, ['bismarck plate']], ['Rivera', 4.8, ['rivera plate']], ['Easter', 19.0, ['easter plate']],
+          ['Galapagos', 3.4, ['galapagos plate']], ['Nubian', 1.8, ['nubian plate']], ['Burma', 12.5, ['burma plate']],
+          ['Timor', 3.6, ['timor plate']], ['Amurian', 0.054, ['amurian plate']], ['Solomon Sea', 0.072, ['solomon sea plate']],
+          ['Juan Fernandez', 0.14, ['juan fernandez plate']], ['Banda Sea', 0.068, ['banda sea plate']],
+          ['Molucca Sea', 0.046, ['molucca sea plate']], ['Woodlark', 0.038, ['woodlark plate']],
+          ['Kermadec', 0.19, ['kermadec plate']], ['Altiplano', 0.42, ['altiplano plate']]
+        ]
+      },
+      {
+        id: 'ranges',
+        prompt: 'Name a mountain range',
+        answers: [
+          ['Alps', 18.4], ['Andes', 12.6], ['Himalayas', 11.2, ['himalaya']], ['Rockies', 9.4, ['rocky mountains']],
+          ['Appalachians', 4.6, ['appalachian mountains']], ['Pyrenees', 5.2], ['Urals', 3.8, ['ural mountains']],
+          ['Caucasus', 7.4], ['Atlas', 14.2, ['atlas mountains']], ['Sierra Nevada', 5.8], ['Cascades', 4.4, ['cascade range']],
+          ['Carpathians', 3.1, ['carpathian mountains']], ['Apennines', 2.4], ['Dolomites', 1.9],
+          ['Karakoram', 1.6], ['Hindu Kush', 2.2], ['Zagros', 1.4, ['zagros mountains']], ['Pamir', 1.3, ['pamir mountains']],
+          ['Tian Shan', 1.1, ['tianshan']], ['Altai', 1.5, ['altai mountains']], ['Kunlun', 0.92, ['kunlun mountains']],
+          ['Drakensberg', 0.88], ['Elburz', 0.64, ['alborz']], ['Pennines', 1.2], ['Grampians', 0.78],
+          ['Sierra Madre', 2.6], ['Alaska', 28.0, ['alaska range']], ['Brooks', 14.0, ['brooks range']],
+          ['Great Dividing', 0.58, ['great dividing range']], ['Southern Alps', 1.4], ['Western Ghats', 1.1],
+          ['Eastern Ghats', 0.54], ['Aravalli', 0.36], ['Vindhya', 0.44], ['Transantarctic', 0.28, ['transantarctic mountains']],
+          ['Tibesti', 0.32], ['Hoggar', 0.24], ['Rwenzori', 0.18, ['ruwenzori']], ['Virunga', 0.29],
+          ['Serra do Mar', 0.22], ['Qinling', 0.34], ['Sayan', 0.26, ['sayan mountains']], ['Verkhoyansk', 0.12],
+          ['Chersky', 0.068, ['chersky range']], ['Stanovoy', 0.062, ['stanovoy range']], ['Hengduan', 0.075],
+          ['Barisan', 0.071, ['barisan mountains']], ['Annamite', 0.058, ['annamite range']]
+        ]
+      },
+      {
+        id: 'islands',
+        prompt: 'Name an island nation',
+        answers: [
+          ['Japan', 145.0], ['United Kingdom', 98.0, ['uk', 'britain', 'great britain']], ['Ireland', 58.0],
+          ['Indonesia', 36.0], ['Philippines', 34.0], ['Cuba', 38.0], ['New Zealand', 42.0], ['Taiwan', 35.0],
+          ['Singapore', 32.0], ['Iceland', 16.4], ['Sri Lanka', 18.2], ['Haiti', 19.5], ['Jamaica', 16.8],
+          ['Madagascar', 11.4], ['Cyprus', 14.2], ['Malta', 11.8], ['Dominican Republic', 12.6],
+          ['Bahamas', 9.4], ['Barbados', 7.2], ['Bahrain', 7.8], ['Fiji', 8.4], ['Papua New Guinea', 8.6],
+          ['Mauritius', 6.4], ['Maldives', 4.8], ['Samoa', 6.2], ['Brunei', 4.6], ['Trinidad and Tobago', 5.2, ['trinidad']],
+          ['Seychelles', 3.4], ['Tonga', 3.8], ['Grenada', 4.2], ['Dominica', 3.1], ['Solomon Islands', 4.4],
+          ['Vanuatu', 2.6], ['Micronesia', 2.4], ['Timor-Leste', 1.8, ['east timor']], ['Saint Lucia', 1.6, ['st lucia']],
+          ['Antigua and Barbuda', 1.4, ['antigua']], ['Comoros', 1.5], ['Marshall Islands', 2.2], ['Palau', 1.7],
+          ['Kiribati', 1.2], ['Nauru', 1.3], ['Tuvalu', 0.92], ['Cabo Verde', 0.34, ['cape verde']],
+          ['Sao Tome and Principe', 0.48, ['sao tome']], ['Saint Vincent', 1.1, ['st vincent', 'saint vincent and the grenadines']],
+          ['Saint Kitts and Nevis', 0.62, ['st kitts', 'saint kitts']]
+        ]
+      },
+      {
+        id: 'seas',
+        prompt: 'Name a sea, strait, or ocean trench',
+        answers: [
+          ['Mediterranean', 38.0, ['mediterranean sea']], ['North Sea', 14.2], ['Black Sea', 12.8],
+          ['Red Sea', 13.4], ['Baltic Sea', 9.8], ['Caribbean Sea', 8.6], ['Dead Sea', 9.2],
+          ['English Channel', 11.4], ['Caspian Sea', 6.8], ['Arabian Sea', 5.4], ['Bering Sea', 4.6],
+          ['Bering Strait', 3.8], ['Strait of Gibraltar', 3.6, ['gibraltar']], ['Bosporus', 3.2, ['bosphorus']],
+          ['Dardanelles', 3.4], ['Strait of Hormuz', 2.8, ['hormuz']], ['Strait of Malacca', 2.4, ['malacca']],
+          ['Strait of Magellan', 2.1, ['magellan']], ['Aral Sea', 3.1], ['Yellow Sea', 3.5], ['Adriatic Sea', 4.2, ['adriatic']],
+          ['Aegean Sea', 4.8, ['aegean']], ['Irish Sea', 3.9], ['Coral Sea', 2.6], ['Tasman Sea', 2.2],
+          ['Philippine Sea', 1.9], ['Java Sea', 1.8], ['Barents Sea', 2.1], ['Norwegian Sea', 1.9],
+          ['Mariana Trench', 1.6, ['marianas trench']], ['Sargasso Sea', 1.4], ['Weddell Sea', 1.3],
+          ['Ross Sea', 1.5], ['Drake Passage', 1.1], ['Andaman Sea', 1.2], ['Okhotsk Sea', 0.88, ['sea of okhotsk']],
+          ['Ionian Sea', 1.3], ['Tyrrhenian Sea', 1.2], ['Sea of Azov', 0.95], ['Cook Strait', 1.1],
+          ['Bass Strait', 1.2], ['Torres Strait', 1.3], ['Davis Strait', 0.82], ['Denmark Strait', 0.74],
+          ['Skagerrak', 0.78], ['Kattegat', 0.72], ['Sunda Strait', 0.64], ['Mozambique Channel', 0.68],
+          ['Kara Sea', 0.62], ['Laptev Sea', 0.42], ['Chukchi Sea', 0.54], ['Beaufort Sea', 0.85],
+          ['Arafura Sea', 0.38], ['Banda Sea', 0.44], ['Celebes Sea', 0.36], ['Timor Sea', 0.72],
+          ['Sulu Sea', 0.39], ['Flores Sea', 0.24], ['Bohai Sea', 0.31], ['Ligurian Sea', 0.48],
+          ['Alboran Sea', 0.26], ['Celtic Sea', 0.52], ['Greenland Sea', 0.66], ['Bab el-Mandeb', 0.34],
+          ['Puerto Rico Trench', 0.22], ['Tonga Trench', 0.18], ['Java Trench', 0.16],
+          ['Kuril-Kamchatka Trench', 0.054], ['Kermadec Trench', 0.068], ['South Sandwich Trench', 0.048]
+        ]
+      },
+      {
+        id: 'capitals',
+        prompt: 'Name a sovereign capital city',
+        answers: [
+          ['London', 220.0], ['Paris', 195.0], ['Washington', 180.0, ['washington dc']], ['Rome', 110.0],
+          ['Berlin', 95.0], ['Moscow', 88.0], ['Tokyo', 78.0], ['Beijing', 62.0], ['Madrid', 54.0],
+          ['Vienna', 48.0], ['Cairo', 42.0], ['Athens', 44.0], ['Dublin', 38.0], ['Amsterdam', 36.0],
+          ['Brussels', 34.0], ['Seoul', 32.0], ['Bangkok', 28.0], ['Prague', 29.0], ['Warsaw', 26.0],
+          ['Lisbon', 24.0], ['Stockholm', 25.0], ['Budapest', 22.0], ['Ottawa', 24.0], ['Oslo', 19.5],
+          ['Copenhagen', 21.0], ['Helsinki', 16.4], ['Jakarta', 18.2], ['Manila', 19.8], ['Hanoi', 17.5],
+          ['Tehran', 21.4], ['Baghdad', 24.6], ['Riyadh', 12.8], ['Ankara', 13.4], ['Nairobi', 15.2],
+          ['Buenos Aires', 26.0], ['Santiago', 24.0], ['Lima', 22.0], ['Bogota', 11.4], ['Caracas', 10.8],
+          ['Canberra', 12.2], ['Wellington', 18.4], ['New Delhi', 16.5, ['delhi']], ['Islamabad', 11.2],
+          ['Bern', 12.6, ['berne']], ['Reykjavik', 5.8], ['Pretoria', 9.4], ['Brasilia', 6.2],
+          ['Quito', 6.8], ['La Paz', 8.2], ['Montevideo', 6.4], ['Asuncion', 3.4], ['Sucre', 3.8],
+          ['Kathmandu', 5.2], ['Ulaanbaatar', 1.8], ['Tbilisi', 4.6], ['Yerevan', 3.8], ['Baku', 5.4],
+          ['Minsk', 6.2], ['Tallinn', 4.1], ['Riga', 5.6], ['Vilnius', 4.8], ['Bratislava', 4.4],
+          ['Zagreb', 5.8], ['Ljubljana', 3.6], ['Sarajevo', 8.4], ['Tirana', 3.4], ['Skopje', 2.8],
+          ['Chisinau', 1.6], ['Podgorica', 1.1], ['Pristina', 2.6], ['Nicosia', 3.2], ['Valletta', 2.1],
+          ['Manama', 1.8], ['Male', 2.2], ['Port Louis', 1.4], ['Victoria', 48.0], ['Suva', 2.1],
+          ['Port Moresby', 1.9], ['Dili', 1.5], ['Astana', 1.6], ['Tashkent', 3.2], ['Bishkek', 1.2],
+          ['Dushanbe', 1.1], ['Ashgabat', 0.92], ['Thimphu', 0.78], ['Naypyidaw', 0.42], ['Vaduz', 0.85],
+          ['Andorra la Vella', 0.34], ['Bandar Seri Begawan', 0.38], ['Apia', 1.2], ['Honiara', 0.64],
+          ['Port Vila', 0.48], ['Nuku\'alofa', 0.22, ['nukualofa']], ['Tarawa', 0.95], ['Majuro', 0.36],
+          ['Funafuti', 0.18], ['Palikir', 0.092], ['Yaren', 0.076], ['Ngerulmud', 0.032],
+          ['Ouagadougou', 1.1], ['Bamako', 1.6], ['Niamey', 1.1], ['N\'Djamena', 0.88, ['ndjamena']],
+          ['Bangui', 0.94], ['Juba', 1.4], ['Kigali', 2.4], ['Bujumbura', 0.96], ['Lilongwe', 0.84],
+          ['Lusaka', 2.2], ['Harare', 3.8], ['Gaborone', 1.4], ['Windhoek', 1.8], ['Maseru', 0.72],
+          ['Mbabane', 0.64], ['Antananarivo', 1.1], ['Maputo', 2.1], ['Dodoma', 0.68], ['Kampala', 3.6],
+          ['Addis Ababa', 4.8], ['Asmara', 1.2], ['Djibouti', 2.8], ['Mogadishu', 3.4], ['Khartoum', 4.6],
+          ['Tripoli', 6.8], ['Tunis', 5.4], ['Algiers', 8.2], ['Rabat', 4.2], ['Nouakchott', 0.78],
+          ['Dakar', 4.4], ['Banjul', 0.68], ['Bissau', 0.82], ['Conakry', 1.1], ['Freetown', 2.4],
+          ['Monrovia', 2.2], ['Yamoussoukro', 0.38], ['Accra', 4.6], ['Lome', 1.1], ['Porto-Novo', 0.42],
+          ['Abuja', 2.6], ['Yaounde', 1.4], ['Malabo', 0.44], ['Libreville', 0.86], ['Brazzaville', 1.9],
+          ['Kinshasa', 3.8], ['Luanda', 2.6], ['Praia', 0.74], ['Belmopan', 0.46], ['Tegucigalpa', 1.6],
+          ['Managua', 3.2], ['San Jose', 14.0], ['Castries', 0.58], ['Roseau', 0.42], ['Basseterre', 0.28], ['Kingstown', 0.52]
+        ]
+      },
+      {
+        id: 'seismic',
+        prompt: 'Name a geological fault, rift, or seismic term',
+        answers: [
+          ['Earthquake', 28.5], ['Fault', 54.0], ['Rift', 11.4], ['Tsunami', 9.2], ['Epicenter', 4.6],
+          ['Subduction', 3.4], ['Lithosphere', 3.1], ['San Andreas', 4.8, ['san andreas fault']],
+          ['Liquefaction', 2.6], ['Pyroclastic', 1.4], ['Asthenosphere', 1.2], ['Mid-Atlantic Ridge', 1.5],
+          ['Orogeny', 1.1], ['Isostasy', 0.84], ['Cascadia', 0.92, ['cascadia subduction zone']],
+          ['East African Rift', 0.78], ['Tephra', 0.72], ['Lahar', 0.64], ['Hypocenter', 0.58],
+          ['P-wave', 1.3, ['p wave', 'primary wave']], ['S-wave', 1.1, ['s wave', 'secondary wave']],
+          ['Rayleigh wave', 0.82], ['Love wave', 0.48], ['Seiche', 0.42], ['New Madrid', 1.2, ['new madrid fault']],
+          ['Hayward Fault', 0.38, ['hayward']], ['Alpine Fault', 0.34], ['Anatolian Fault', 0.32, ['north anatolian fault']],
+          ['Rio Grande Rift', 0.36], ['East Pacific Rise', 0.52], ['Moho', 0.68, ['mohorovicic', 'mohorovicic discontinuity']],
+          ['Obduction', 0.24], ['Metasomatism', 0.26], ['Diapirism', 0.19], ['Ignimbrite', 0.28],
+          ['Dead Sea Transform', 0.16], ['Baikal Rift', 0.14], ['Denali Fault', 0.18], ['Garlock Fault', 0.15],
+          ['Wasatch Fault', 0.21], ['Great Glen Fault', 0.12], ['Benioff zone', 0.31, ['wadati-benioff zone']],
+          ['Mylonite', 0.22], ['Slickenside', 0.072, ['slickensides']], ['Gutenberg discontinuity', 0.058],
+          ['Lehmann discontinuity', 0.044], ['Pseudotachylyte', 0.036], ['Riedel shear', 0.049]
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. NORMALIZATION & LOOKUP INDEX
+    // =========================================================================
+    function normalizeText(str) {
+      return str
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/['’`]/g, '')
+        .replace(/[-–—]/g, ' ')
+        .replace(/[^a-z0-9\s]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    // Build fast lookup maps for each prompt
+    PROMPT_BANK.forEach(p => {
+      p.lookup = new Map();
+      p.answers.forEach(([canonical, ppm, aliases = []]) => {
+        const entry = { canonical, ppm };
+        p.lookup.set(normalizeText(canonical), entry);
+        aliases.forEach(a => p.lookup.set(normalizeText(a), entry));
+      });
+    });
+
+    // =========================================================================
+    // 4. GOOGLE BOOKS NGRAM CORPUS INTEGRATION (Live API + Seamless Fallback)
+    // =========================================================================
+    const PROXY_STORAGE_KEY = 'geokrillion_cors_proxy';
+
+    function getCorsProxy() {
+      try {
+        return localStorage.getItem(PROXY_STORAGE_KEY) || '';
+      } catch {
+        return '';
+      }
+    }
+
+    /**
+     * Queries Google Books Ngram JSON endpoint (en-2019, 2000–2019) with 1.8s timeout.
+     * Falls back seamlessly to the built-in en-2019 corpus database if CORS/network blocks it.
+     */
+    async function lookupGoogleNgram(term, fallbackPpm) {
+      const baseUrl = `https://books.google.com/ngrams/json?content=${encodeURIComponent(term)}&year_start=2000&year_end=2019&corpus=en-2019&smoothing=3&case_insensitive=true`;
+      const proxy = getCorsProxy().trim();
+      const requestUrl = proxy ? `${proxy}${encodeURIComponent(baseUrl)}` : baseUrl;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 1800);
+
+      try {
+        const res = await fetch(requestUrl, {
+          signal: controller.signal,
+          headers: { 'Accept': 'application/json' }
+        });
+        clearTimeout(timeoutId);
+
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0 && Array.isArray(data[0].timeseries) && data[0].timeseries.length > 0) {
+            const series = data[0].timeseries;
+            const meanRelFreq = series.reduce((acc, v) => acc + v, 0) / series.length;
+            const livePpm = Math.max(0.0001, meanRelFreq * 1_000_000);
+            return { ppm: livePpm, source: 'live' };
+          }
+        }
+      } catch (_) {
+        clearTimeout(timeoutId);
+      }
+
+      return { ppm: fallbackPpm, source: 'corpus' };
+    }
+
+    // =========================================================================
+    // 5. DETERMINISTIC DAILY SEED & SHUFFLE
+    // =========================================================================
+    function getTodayDateString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function seededRandom(seedStr) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return function() {
+        h += 0x6D2B79F5;
+        let t = Math.imul(h ^ (h >>> 15), 1 | h);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function getDailyPrompts() {
+      const rand = seededRandom('geokrillion-' + getTodayDateString());
+      const copy = [...PROMPT_BANK];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, 7);
+    }
+
+    function shufflePrompts() {
+      const copy = [...PROMPT_BANK];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // =========================================================================
+    // 6. GAME STATE & CORE LOOP
+    // =========================================================================
+    const TIMER_SECONDS = 25;
+
+    const state = {
+      mode: 'daily', // 'daily' | 'endless'
+      queue: [],
+      currentIndex: 0,
+      totalDepth: 0,
+      totalPoints: 0,
+      results: [],
+      timerInterval: null,
+      timeLeft: TIMER_SECONDS,
+      locked: false,
+      inReveal: false
+    };
+
+    // DOM references
+    const elStart = document.getElementById('screen-start');
+    const elPlay = document.getElementById('screen-play');
+    const elSummary = document.getElementById('screen-summary');
+    const elInput = document.getElementById('answer-input');
+    const elFeedback = document.getElementById('feedback-msg');
+    const elInputSection = document.getElementById('input-section');
+    const elRevealSection = document.getElementById('reveal-section');
+    const elTimerText = document.getElementById('play-timer-text');
+    const elTimerBar = document.getElementById('timer-bar');
+
+    function updateModeButtons() {
+      const activeClass = 'bg-amber-500 text-slate-950 shadow-sm';
+      const inactiveClass = 'text-slate-400 hover:text-white';
+      ['nav-daily-btn', 'mobile-daily-btn'].forEach(id => {
+        const btn = document.getElementById(id);
+        btn.className = btn.className.replace(/bg-amber-500 text-slate-950 shadow-sm|text-slate-400 hover:text-white/g, '').trim() + ' ' + (state.mode === 'daily' ? activeClass : inactiveClass);
+      });
+      ['nav-endless-btn', 'mobile-endless-btn'].forEach(id => {
+        const btn = document.getElementById(id);
+        btn.className = btn.className.replace(/bg-amber-500 text-slate-950 shadow-sm|text-slate-400 hover:text-white/g, '').trim() + ' ' + (state.mode === 'endless' ? activeClass : inactiveClass);
+      });
+    }
+
+    function switchMode(mode) {
+      state.mode = mode;
+      updateModeButtons();
+      if (!elStart.classList.contains('hidden')) return;
+      startGame(mode);
+    }
+
+    function startGame(mode) {
+      clearTimer();
+      state.mode = mode;
+      state.queue = mode === 'daily' ? getDailyPrompts() : shufflePrompts();
+      state.currentIndex = 0;
+      state.totalDepth = 0;
+      state.totalPoints = 0;
+      state.results = [];
+      state.locked = false;
+      state.inReveal = false;
+
+      updateModeButtons();
+      elStart.classList.add('hidden');
+      elSummary.classList.add('hidden');
+      elPlay.classList.remove('hidden');
+      elPlay.classList.add('flex');
+
+      document.getElementById('play-mode-badge').textContent = mode === 'daily' ? 'DAILY DIVE' : 'ENDLESS DRILL';
+      document.getElementById('end-endless-btn').classList.toggle('hidden', mode !== 'endless');
+
+      updateDepthGauge();
+      loadPrompt();
+    }
+
+    function loadPrompt() {
+      if (state.mode === 'daily' && state.currentIndex >= state.queue.length) {
+        finishGame();
+        return;
+      }
+      if (state.mode === 'endless' && state.currentIndex >= state.queue.length) {
+        state.queue = state.queue.concat(shufflePrompts());
+      }
+
+      const current = state.queue[state.currentIndex];
+      state.locked = false;
+      state.inReveal = false;
+      state.timeLeft = TIMER_SECONDS;
+
+      document.getElementById('play-progress-text').textContent =
+        state.mode === 'daily'
+          ? `Prompt ${state.currentIndex + 1} / ${state.queue.length}`
+          : `Prompt #${state.currentIndex + 1}`;
+      document.getElementById('prompt-text').textContent = current.prompt;
+
+      elInput.value = '';
+      elInput.disabled = false;
+      document.getElementById('drill-btn').disabled = false;
+      elFeedback.classList.add('opacity-0');
+      elInputSection.classList.remove('hidden');
+      elRevealSection.classList.add('hidden');
+
+      renderTimerUI();
+      startTimer();
+      setTimeout(() => elInput.focus(), 40);
+    }
+
+    function startTimer() {
+      clearTimer();
+      const startTime = Date.now();
+      state.timerInterval = setInterval(() => {
+        const elapsed = (Date.now() - startTime) / 1000;
+        state.timeLeft = Math.max(0, TIMER_SECONDS - elapsed);
+        renderTimerUI();
+        if (state.timeLeft <= 0) {
+          clearTimer();
+          handleTimeout();
+        }
+      }, 100);
+    }
+
+    function clearTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function renderTimerUI() {
+      elTimerText.textContent = `${state.timeLeft.toFixed(1)}s`;
+      const pct = (state.timeLeft / TIMER_SECONDS) * 100;
+      elTimerBar.style.width = `${pct}%`;
+
+      elTimerText.classList.remove('text-emerald-400', 'text-amber-400', 'text-rose-400');
+      if (state.timeLeft > 8) elTimerText.classList.add('text-emerald-400');
+      else if (state.timeLeft > 4) elTimerText.classList.add('text-amber-400');
+      else elTimerText.classList.add('text-rose-400');
+    }
+
+    function triggerShake(message) {
+      elFeedback.textContent = message;
+      elFeedback.classList.remove('opacity-0');
+      const card = document.getElementById('prompt-card');
+      card.classList.remove('animate-shake');
+      void card.offsetWidth;
+      card.classList.add('animate-shake');
+      elInput.select();
+    }
+
+    async function handleAnswerSubmit(e) {
+      e.preventDefault();
+      if (state.locked || state.inReveal) return;
+
+      const raw = elInput.value.trim();
+      if (!raw) return;
+
+      const current = state.queue[state.currentIndex];
+      const norm = normalizeText(raw);
+
+      // Check direct match, or strip leading "the "
+      let match = current.lookup.get(norm);
+      if (!match && norm.startsWith('the ')) {
+        match = current.lookup.get(norm.slice(4));
+      }
+
+      if (!match) {
+        triggerShake('Not in this geological stratum — try again!');
+        return;
+      }
+
+      // Lock in accepted answer
+      state.locked = true;
+      clearTimer();
+      elInput.disabled = true;
+      document.getElementById('drill-btn').disabled = true;
+      document.getElementById('drill-btn').textContent = 'Scoring...';
+
+      const { ppm, source } = await lookupGoogleNgram(match.canonical, match.ppm);
+      document.getElementById('drill-btn').textContent = 'Drill';
+
+      const tier = getTierForPpm(ppm);
+      state.totalPoints += tier.points;
+      state.totalDepth += tier.depth;
+
+      const record = {
+        prompt: current.prompt,
+        answer: match.canonical,
+        ppm,
+        source,
+        tier,
+        timedOut: false
+      };
+      state.results.push(record);
+
+      updateDepthGauge();
+      showReveal(record, current);
+    }
+
+    function skipPrompt() {
+      if (state.locked || state.inReveal) return;
+      clearTimer();
+      handleTimeout();
+    }
+
+    function handleTimeout() {
+      if (state.locked || state.inReveal) return;
+      state.locked = true;
+      const current = state.queue[state.currentIndex];
+      const record = {
+        prompt: current.prompt,
+        answer: null,
+        ppm: null,
+        source: null,
+        tier: { id: 'miss', name: 'Time Out', points: 0, depth: 0, emoji: '⬛', badgeClass: 'bg-slate-800 text-slate-400 border border-slate-700' },
+        timedOut: true
+      };
+      state.results.push(record);
+      updateDepthGauge();
+      showReveal(record, current);
+    }
+
+    function formatFrequency(ppm) {
+      const pct = ppm / 10000; // 1 ppm = 0.0001%
+      const pctStr = pct >= 0.001 ? pct.toFixed(4) : pct.toFixed(6);
+      const ppmStr = ppm >= 10 ? ppm.toFixed(1) : ppm >= 1 ? ppm.toFixed(2) : ppm.toFixed(3);
+      return `${pctStr}% · ${ppmStr} ppm`;
+    }
+
+    function getLogRarityPercent(ppm) {
+      // Map log10(ppm) from 2 (100 ppm = 4%) down to -2 (0.01 ppm = 98%)
+      const clamped = Math.max(0.01, Math.min(100, ppm));
+      const logVal = Math.log10(clamped); // -2 to 2
+      const normalized = (2 - logVal) / 4; // 0 (common) to 1 (ultra-rare)
+      return Math.max(3, Math.min(97, normalized * 100));
+    }
+
+    function getSampleRareAnswers(promptObj, excludeCanonical) {
+      const sorted = [...promptObj.answers]
+        .filter(([name]) => name !== excludeCanonical)
+        .sort((a, b) => a[1] - b[1]);
+      return sorted.slice(0, 3);
+    }
+
+    function showReveal(record, promptObj) {
+      state.inReveal = true;
+      elInputSection.classList.add('hidden');
+      elRevealSection.classList.remove('hidden');
+
+      const revealBox = document.getElementById('reveal-box');
+      revealBox.classList.toggle('krillion-card', record.tier.id === 'krillion');
+
+      const tierBadge = document.getElementById('reveal-tier-badge');
+      tierBadge.textContent = record.tier.name;
+      tierBadge.className = `px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${record.tier.badgeClass}`;
+
+      const sourceBadge = document.getElementById('reveal-source-badge');
+      const ngramBlock = document.getElementById('reveal-ngram-block');
+
+      if (record.timedOut) {
+        sourceBadge.classList.add('hidden');
+        ngramBlock.classList.add('hidden');
+        document.getElementById('reveal-answer-title').textContent = 'No answer locked in';
+        document.getElementById('reveal-points').textContent = '+0 pts';
+        document.getElementById('reveal-depth-gain').textContent = '+0 m depth';
+      } else {
+        sourceBadge.classList.remove('hidden');
+        ngramBlock.classList.remove('hidden');
+        sourceBadge.textContent = record.source === 'live' ? 'Live Google Ngram API' : 'Ngram en-2019 Corpus';
+        document.getElementById('reveal-answer-title').textContent = record.answer;
+        document.getElementById('reveal-points').textContent = `+${record.tier.points} pts`;
+        document.getElementById('reveal-depth-gain').textContent = `+${record.tier.depth.toLocaleString()} m depth`;
+        document.getElementById('reveal-freq-text').textContent = formatFrequency(record.ppm);
+        document.getElementById('reveal-rarity-marker').style.left = `${getLogRarityPercent(record.ppm)}%`;
+
+        const viewerUrl = `https://books.google.com/ngrams/graph?content=${encodeURIComponent(record.answer)}&year_start=1900&year_end=2019&corpus=en-2019&smoothing=3&case_insensitive=true`;
+        document.getElementById('reveal-ngram-link').href = viewerUrl;
+      }
+
+      // 3 Sample rare answers
+      const samplesContainer = document.getElementById('reveal-rare-samples');
+      samplesContainer.innerHTML = '';
+      getSampleRareAnswers(promptObj, record.answer).forEach(([name, ppm]) => {
+        const chip = document.createElement('a');
+        chip.href = `https://books.google.com/ngrams/graph?content=${encodeURIComponent(name)}&year_start=1900&year_end=2019&corpus=en-2019&smoothing=3&case_insensitive=true`;
+        chip.target = '_blank';
+        chip.rel = 'noopener noreferrer';
+        chip.className = 'px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-xs text-purple-200 transition-colors flex items-center gap-1.5';
+        chip.innerHTML = `<span class="font-semibold">${name}</span><span class="font-mono-num text-[10px] text-purple-300/80">${ppm < 0.1 ? ppm.toFixed(3) : ppm.toFixed(2)} ppm</span>`;
+        samplesContainer.appendChild(chip);
+      });
+
+      const nextBtn = document.getElementById('next-prompt-btn');
+      nextBtn.textContent = (state.mode === 'daily' && state.currentIndex === state.queue.length - 1)
+        ? 'View Dive Summary →'
+        : 'Next Stratum →';
+    }
+
+    function nextPrompt() {
+      if (!state.inReveal) return;
+      state.currentIndex++;
+      loadPrompt();
+    }
+
+    // Allow pressing Enter to advance from the reveal card
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && state.inReveal && document.getElementById('settings-modal').classList.contains('hidden')) {
+        e.preventDefault();
+        nextPrompt();
+      }
+    });
+
+    // =========================================================================
+    // 7. EARTH STRATA DEPTH GAUGE
+    // =========================================================================
+    function updateDepthGauge() {
+      const depth = state.totalDepth;
+      const layer = getLayerForDepth(depth);
+      const maxGauge = 7000;
+      const pct = Math.min(96, Math.max(2, (depth / maxGauge) * 100));
+
+      document.getElementById('play-depth-text').textContent = `${depth.toLocaleString()} m`;
+      document.getElementById('gauge-depth-readout').textContent = `${depth.toLocaleString()} m`;
+      document.getElementById('gauge-layer-readout').textContent = layer;
+      document.getElementById('probe-marker').style.top = `${pct}%`;
+      document.getElementById('probe-shaft').style.height = `${pct}%`;
+
+      // Render progress dots
+      const dotsEl = document.getElementById('gauge-dots');
+      dotsEl.innerHTML = '';
+      const totalDots = state.mode === 'daily' ? 7 : Math.max(7, state.results.length);
+      for (let i = 0; i < totalDots; i++) {
+        const dot = document.createElement('div');
+        const res = state.results[i];
+        let bg = 'bg-slate-800 border-slate-700';
+        if (res) {
+          if (res.tier.id === 'krillion') bg = 'bg-purple-400 border-purple-300 shadow-[0_0_8px_#c084fc]';
+          else if (res.tier.id === 'deepcut') bg = 'bg-rose-400 border-rose-300';
+          else if (res.tier.id === 'magma') bg = 'bg-orange-400 border-orange-300';
+          else if (res.tier.id === 'strata') bg = 'bg-emerald-400 border-emerald-300';
+          else if (res.tier.id === 'bedrock') bg = 'bg-amber-400 border-amber-300';
+          else if (res.tier.id === 'topsoil') bg = 'bg-stone-400 border-stone-300';
+          else bg = 'bg-slate-600 border-slate-500';
+        }
+        dot.className = `w-2.5 h-2.5 rounded-full border transition-all ${bg}`;
+        dotsEl.appendChild(dot);
+      }
+    }
+
+    // =========================================================================
+    // 8. END-OF-DIVE SUMMARY & SHARE
+    // =========================================================================
+    function finishGame() {
+      clearTimer();
+      elPlay.classList.add('hidden');
+      elPlay.classList.remove('flex');
+      elSummary.classList.remove('hidden');
+
+      const layer = getLayerForDepth(state.totalDepth);
+      document.getElementById('summary-mode-label').textContent =
+        state.mode === 'daily' ? `Daily Dive · ${getTodayDateString()}` : `Endless Drill · ${state.results.length} Prompts`;
+      document.getElementById('summary-depth').textContent = `${state.totalDepth.toLocaleString()} m`;
+      document.getElementById('summary-layer').textContent = layer;
+      document.getElementById('summary-alt-btn').textContent = state.mode === 'daily' ? 'Play Endless' : 'Play Daily Dive';
+
+      const listEl = document.getElementById('summary-list');
+      listEl.innerHTML = '';
+
+      state.results.forEach((r, idx) => {
+        const row = document.createElement('div');
+        row.className = 'rounded-xl bg-slate-900/90 border border-slate-800 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        const viewerUrl = r.answer
+          ? `https://books.google.com/ngrams/graph?content=${encodeURIComponent(r.answer)}&year_start=1900&year_end=2019&corpus=en-2019&smoothing=3&case_insensitive=true`
+          : '#';
+
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-[11px] text-slate-400 truncate">${idx + 1}. ${r.prompt}</div>
+            <div class="flex items-center gap-2 mt-1 flex-wrap">
+              <span class="font-semibold text-white text-sm">${r.answer ? r.answer : '— Timed out'}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${r.tier.badgeClass}">${r.tier.name}</span>
+            </div>
+          </div>
+          <div class="flex items-center sm:flex-col sm:items-end justify-between gap-1 shrink-0">
+            <span class="font-mono-num text-xs font-bold text-amber-300">+${r.tier.depth.toLocaleString()} m</span>
+            ${r.answer ? `<a href="${viewerUrl}" target="_blank" rel="noopener noreferrer" class="font-mono-num text-[11px] text-slate-400 hover:text-amber-300">${r.ppm < 0.1 ? r.ppm.toFixed(3) : r.ppm.toFixed(2)} ppm ↗</a>` : `<span class="font-mono-num text-[11px] text-slate-500">0 pts</span>`}
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    function shareResults() {
+      const layer = getLayerForDepth(state.totalDepth);
+      const grid = state.results.map(r => r.tier.emoji).join('');
+      const header = state.mode === 'daily'
+        ? `GeoKrillion Daily Dive (${getTodayDateString()})`
+        : `GeoKrillion Endless Drill (${state.results.length} prompts)`;
+
+      const text = `${header}\n⛏️ Depth: ${state.totalDepth.toLocaleString()} m (${layer})\n${grid}\nPowered by Google Books Ngram Corpus (en-2019)`;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Result grid copied to clipboard!');
+      } catch {
+        showToast('Unable to copy automatically.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2200);
+    }
+
+    // =========================================================================
+    // 9. SETTINGS MODAL
+    // =========================================================================
+    function openSettings() {
+      document.getElementById('cors-proxy-input').value = getCorsProxy();
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettings() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function saveProxy() {
+      const val = document.getElementById('cors-proxy-input').value.trim();
+      try { localStorage.setItem(PROXY_STORAGE_KEY, val); } catch {}
+      closeSettings();
+      showToast(val ? 'CORS proxy saved for live Ngram queries.' : 'Using built-in en-2019 corpus.');
+    }
+
+    function clearProxy() {
+      document.getElementById('cors-proxy-input').value = '';
+      try { localStorage.removeItem(PROXY_STORAGE_KEY); } catch {}
+      showToast('CORS proxy cleared.');
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION
+    // =========================================================================
+    window.onload = function () {
+      document.getElementById('daily-date-label').textContent = `Daily Dive · ${getTodayDateString()}`;
+      updateModeButtons();
+      updateDepthGauge();
+    };
+  </script>
+</body>
+</html>
